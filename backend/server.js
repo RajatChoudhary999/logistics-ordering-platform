@@ -1,48 +1,52 @@
-const express = require("express");
 const dotenv = require("dotenv");
-const connectToDatabase = require("./config/dbConnection");
-const User = require("./routes/userRoutes");
-const Task = require("./routes/taskRoutes");
-const { notFound, errorHandler } = require("./middlewares/errorMiddleware");
-const syncModels = require("./config/syncModels");
+dotenv.config();
+
+const express = require("express");
 const cors = require("cors");
-
-require("dotenv").config();
-
-//DB Work
-require("./config/dbConnection");
-syncModels();
+const { connectDB } = require("./config/dbConnection");
+const syncModels = require("./config/syncModels");
+const authRoutes = require("./routes/authRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const { notFound, errorHandler } = require("./middlewares/errorMiddleware");
 
 const app = express();
-app.use(express.json()); // to Accept Json Data
+
+app.use(express.json());
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    // Keep origin configurable so the backend can be tested locally from Postman or a frontend app.
+    origin: process.env.CLIENT_ORIGIN || "*",
     credentials: true,
   }),
 );
 
 app.get("/", (req, res) => {
-  res.send("API is Running");
+  res.json({ message: "Logistics ordering platform backend is running" });
 });
 
-app.use((req, res, next) => {
-  console.log(`${req.method} ${req.originalUrl}`);
-  next();
-});
+app.use("/auth", authRoutes);
+app.use("/orders", orderRoutes);
 
-app.use("/api/user", User);
-app.use("/api/task", Task);
-
-//If no routes exist it will fall on this
 app.use(notFound);
-//If still there is a error it will fall on this
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
-  console.log(`Server Started on Port ${PORT}`);
-});
+async function startServer() {
+  await connectDB();
 
-//7:27
+  if (process.env.DB_SYNC === "true") {
+    // Useful for local development demos. The assignment still includes SQL migrations
+    // because schema changes should be reproducible without relying on runtime sync.
+    await syncModels();
+  }
+
+  app.listen(PORT, () => {
+    console.log(`Server started on port ${PORT}`);
+  });
+}
+
+startServer().catch((error) => {
+  console.error("Failed to start server:", error.message);
+  process.exit(1);
+});

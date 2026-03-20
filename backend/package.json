@@ -1,10 +1,11 @@
 {
-  "name": "assignment",
+  "name": "logistics-ordering-platform",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Backend service for the logistics ordering platform assessment",
+  "main": "server.js",
   "scripts": {
-    "start": "nodemon backend/server.js"
+    "start": "node server.js",
+    "dev": "nodemon server.js"
   },
   "author": "",
   "license": "ISC",
